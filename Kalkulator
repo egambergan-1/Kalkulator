@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <title>Sedrich Panel Kalkulyator</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 30px;
+      background: #f4f4f4;
+    }
+    h1 { color: #333; }
+    label { display: block; margin-top: 10px; }
+    input { padding: 5px; width: 150px; margin-top: 4px; }
+    button { margin-top: 20px; padding: 10px 20px; }
+    .results { margin-top: 30px; background: white; padding: 20px; border-radius: 5px; }
+    svg { margin-top: 30px; border: 1px solid #ccc; background: #fff; }
+  </style>
+</head>
+<body>
+
+  <h1>U Shaklidagi Sedrich Panel Kalkulyatori</h1>
+
+  <label>Devor uzunligi (m):
+    <input type="number" id="devor" step="0.1">
+  </label>
+
+  <label>Panel balandligi (m):
+    <input type="number" id="balandlik" step="0.1">
+  </label>
+
+  <label>Zavod maksimal eni (m):
+    <input type="number" id="maxeni" step="0.01">
+  </label>
+
+  <hr>
+
+  <label>Kesim tag eni, b (mm):
+    <input type="number" id="b">
+  </label>
+
+  <label>Yon balandlik, h (mm):
+    <input type="number" id="h">
+  </label>
+
+  <label>Qalinlik, t (mm):
+    <input type="number" id="t">
+  </label>
+
+  <label>Zichlik, ρ (kg/m³):
+    <input type="number" id="rho">
+  </label>
+
+  <button onclick="hisobla()">Hisobla</button>
+
+  <div class="results" id="natija"></div>
+
+  <svg id="chizma" width="300" height="200"></svg>
+
+  <script>
+    function hisobla() {
+      const devor = parseFloat(document.getElementById('devor').value);
+      const balandlik = parseFloat(document.getElementById('balandlik').value);
+      const maxeni = parseFloat(document.getElementById('maxeni').value);
+      const b = parseFloat(document.getElementById('b').value);
+      const h = parseFloat(document.getElementById('h').value);
+      const t = parseFloat(document.getElementById('t').value);
+      const rho = parseFloat(document.getElementById('rho').value);
+
+      const panel_soni = Math.ceil(devor / maxeni);
+      const L = balandlik * 1000; // mm
+      const sirt_maydoni_mm2 = L * (b + 2 * h);
+      const sirt_maydoni_m2 = sirt_maydoni_mm2 / 1_000_000;
+      const metall_uzunligi_mm = b + 2 * h;
+
+      let hajm_m3 = null;
+      let ogirlik = null;
+
+      if (!isNaN(t)) {
+        const hajm_mm3 = sirt_maydoni_mm2 * t;
+        hajm_m3 = hajm_mm3 / 1_000_000_000;
+
+        if (!isNaN(rho)) {
+          ogirlik = hajm_m3 * rho;
+        }
+      }
+
+      // Natijalarni chiqarish
+      let text = `
+        <h2>Natijalar</h2>
+        <p>🧱 Panel soni: <strong>${panel_soni}</strong></p>
+        <p>🟦 Har bir panel sirt maydoni: <strong>${sirt_maydoni_m2.toFixed(4)} m²</strong></p>
+        <p>📏 Metall uzunligi (kesim bo‘yicha): <strong>${metall_uzunligi_mm} mm</strong></p>
+      `;
+
+      if (hajm_m3) {
+        text += `<p>🧊 Hajm: <strong>${hajm_m3.toFixed(6)} m³</strong></p>`;
+      }
+
+      if (ogirlik) {
+        text += `<p>⚖️ Og‘irlik: <strong>${ogirlik.toFixed(2)} kg</strong></p>`;
+        text += `<p>📦 Umumiy og‘irlik: <strong>${(ogirlik * panel_soni).toFixed(2)} kg</strong></p>`;
+      }
+
+      document.getElementById('natija').innerHTML = text;
+
+      // Chizma
+      const svg = document.getElementById('chizma');
+      svg.innerHTML = ""; // tozalash
+
+      const scale = 2; // masshtab
+      const startX = 50, startY = 150;
+
+      const b_px = b / scale;
+      const h_px = h / scale;
+
+      const ns = "http://www.w3.org/2000/svg";
+
+      // Chap qism
+      const left = document.createElementNS(ns, 'line');
+      left.setAttribute("x1", startX);
+      left.setAttribute("y1", startY);
+      left.setAttribute("x2", startX);
+      left.setAttribute("y2", startY - h_px);
+      left.setAttribute("stroke", "black");
+
+      // Tag
+      const bottom = document.createElementNS(ns, 'line');
+      bottom.setAttribute("x1", startX);
+      bottom.setAttribute("y1", startY);
+      bottom.setAttribute("x2", startX + b_px);
+      bottom.setAttribute("y2", startY);
+      bottom.setAttribute("stroke", "black");
+
+      // O‘ng qism
+      const right = document.createElementNS(ns, 'line');
+      right.setAttribute("x1", startX + b_px);
+      right.setAttribute("y1", startY);
+      right.setAttribute("x2", startX + b_px);
+      right.setAttribute("y2", startY - h_px);
+      right.setAttribute("stroke", "black");
+
+      svg.appendChild(left);
+      svg.appendChild(bottom);
+      svg.appendChild(right);
+    }
+  </script>
+</body>
+</html>
